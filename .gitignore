@@ -1,0 +1,19 @@
+node_modules
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
+.DS_Store
+.vercel
+
+# Your own photographs, films and music: keep them on your machine
+public/images/memories/
+public/film/
+public/audio/*.mp3
+
+# Director film build output
+films/*/film.html
+films/*/film.wav
+films/*/check
+films/scenes-source/

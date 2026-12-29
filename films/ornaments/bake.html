@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<body style="background:#3a2418;color:#fff;font:14px sans-serif"><p id="log">rendering…</p>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/examples/jsm/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Pictures of the same 3D models the site uses live (src/film/three): tray ornaments, every stocking, and the tree as it
+// stands in the room (shown while the live one loads, and where WebGL is missing).
+import * as THREE from "three";
+import { ORNAMENTS, roomLight, stocking } from "/src/film/three/models.ts";
+import { TreeScene } from "/src/film/three/tree3d.ts";
+import { BOX } from "/src/film/room-view.ts";
+const log = (s) => (document.getElementById("log").textContent = s);
+const save = async (name, canvas) => {
+  const b = await new Promise((r) => canvas.toBlob(r));
+  await fetch(`/save/${name}`, { method: "POST", body: b });
+  log(name);
+};
+const canvas = document.body.appendChild(document.createElement("canvas"));
+const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.toneMapping = THREE.ACESFilmicToneMapping;
+r.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.environment = roomLight(r);
+const key = new THREE.DirectionalLight("#ffd0a0", 2.2);
+key.position.set(2, 3, 4);
+const fire = new THREE.DirectionalLight("#ff8a3a", 2);
+fire.position.set(3, -3, 1.5);
+scene.add(key, fire);
+const shoot = async (name, o, w, h, cam) => {
+  r.setSize(w, h, false);
+  scene.add(o);
+  r.render(scene, cam);
+  await save(name, canvas);
+  scene.remove(o);
+};
+const small = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
+small.position.set(0, 0, 5.6);
+for (const [kind, make] of Object.entries(ORNAMENTS)) await shoot(kind, make(), 448, 448, small);
+// the stockings hang a little to the right of us: seen slightly from the left and below, like the mantel in the picture
+const wall = new THREE.PerspectiveCamera(20, 0.7, 0.1, 50);
+wall.position.set(-1.3, -1.15, 6.1);
+wall.lookAt(0.2, -1, 0);
+for (const [i, c] of ["#A92332", "#1d5a49", "#24407A", "#8a5a1f", "#6b2a5b", "#e9dfca"].entries())
+  for (const p of ["plain", "stripes", "snowflakes", "tartan"]) await shoot(`stocking-${i}-${p}`, stocking(c, p), 490, 700, wall);
+const view = document.body.appendChild(document.createElement("canvas"));
+view.style.cssText = `display:block;width:${1600 * BOX.w}px;height:${900 * BOX.h}px`;
+const tree = new TreeScene(view, { view: "room", quality: "high", calm: true, onFirstFrame: () => save("tree", view).then(() => log("done")) });
+// wrap and ribbon colours as in src/config/christmas-config.ts
+tree.setGifts([["red", "#A92332", "#E8BD75"], ["blue", "#24407A", "#F7F5F0"], ["gold", "#C9973F", "#A92332"], ["silver", "#B9C0C9", "#24407A"], ["green", "#123C32", "#F4D9A0"], ["mystery", "#101A32", "#E8BD75"], ["village", "#1f7f86", "#F7F5F0"]].map(([id, wrap, ribbon]) => ({ id, wrap, ribbon, open: false })));
+tree.setLights({ on: true, theme: "warm", mode: "steady", speed: 1 });
+</script>
